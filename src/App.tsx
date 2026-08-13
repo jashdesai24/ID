@@ -1,117 +1,179 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { Agentation } from 'agentation';
-import { Dynamic3DBackground } from './components/Dynamic3DBackground';
-import { FormatTabs } from './components/FormatTabs';
-import { CardForm } from './components/CardForm';
-import { CanvasStudio } from './components/CanvasStudio';
-import { ActionToolbar } from './components/ActionToolbar';
-import { ToastMessage, ToastStack } from './components/Toast';
-import { CardData, CustomizerOptions, RenderFormat } from './engine/types';
-import { Heart, Sparkles } from 'lucide-react';
+import { Header } from './components/Header';
+import { Hero } from './components/Hero';
+import { ModeSelector, type GeneratorMode } from './components/Generator/ModeSelector';
+import { PhotoUploader } from './components/Generator/PhotoUploader';
+import { FormInputs } from './components/Generator/FormInputs';
+import { LivePreview } from './components/Generator/LivePreview';
+import { ResultModal } from './components/Generator/ResultModal';
+import { useImageUpload } from './hooks/useImageUpload';
+import { useShare } from './hooks/useShare';
+import { renderCardToCanvas, type CardRenderOptions } from './utils/canvasRenderer';
 
 export function App() {
-  const studioRef = useRef<HTMLDivElement>(null);
+  const generatorRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<GeneratorMode>('portrait');
+  const [name, setName] = useState<string>('Jash Desai');
+  const [role, setRole] = useState<string>('Full Stack');
+  const [teamName, setTeamName] = useState<string>('Build Ship Repeat');
+  const [builderTitle, setBuilderTitle] = useState<string>('CODE WIZARD');
+  const [showResultModal, setShowResultModal] = useState<boolean>(false);
+  const [finalCanvas, setFinalCanvas] = useState<HTMLCanvasElement | null>(null);
 
-  const [format, setFormat] = useState<RenderFormat>('card');
-  const [userImage, setUserImage] = useState<HTMLImageElement | null>(null);
+  const {
+    imageElement,
+    imageUrl,
+    pan,
+    zoom,
+    filter,
+    isLoading,
+    error,
+    handleFileUpload,
+    setPan,
+    setZoom,
+    setFilter,
+    resetTransform,
+    clearImage,
+  } = useImageUpload();
 
-  const [cardData, setCardData] = useState<CardData>({
-    name: 'ge',
-    role: 'Product',
-    teamName: 'htshs',
-    builderId: 'HH-GOA-FM-7310',
-    handle: '@ge_builder',
-    title: 'Product Architect',
-    photoEffect: 'duotone',
-    zoom: 1.0,
-    offsetX: 0,
-    offsetY: 0,
-    isFlipped: false,
-  });
+  const { copiedToClipboard, downloadImage, shareToX, copyImageToClipboard } = useShare();
 
-  const [options] = useState<CustomizerOptions>({
-    showScanlines: true,
-  });
+  const builderId = useMemo(() => {
+    const roleCode = role.split(' ').map((w) => w[0]).join('').toUpperCase().substring(0, 2) || 'FS';
+    return `HH-GOA-${roleCode}-1746`;
+  }, [role]);
 
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const cardOptions: CardRenderOptions = useMemo(
+    () => ({
+      name,
+      role,
+      teamName,
+      builderTitle,
+      builderId,
+      photoFilter: filter,
+      imageElement,
+      pan,
+      zoom,
+      mode,
+    }),
+    [name, role, teamName, builderTitle, builderId, filter, imageElement, pan, zoom, mode]
+  );
 
-  const addToast = (text: string, type: 'info' | 'success' | 'error') => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, text, type }]);
+  const scrollToGenerator = () => {
+    generatorRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
-  const scrollToStudio = () => {
-    studioRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const handleGenerateFinalPass = async () => {
+    try {
+      const renderedCanvas = await renderCardToCanvas(cardOptions);
+      setFinalCanvas(renderedCanvas);
+      setShowResultModal(true);
+    } catch (err) {
+      console.error('Final canvas generation failed:', err);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#066436] text-[#FFFBE6] selection:bg-[#FFEE00] selection:text-[#060F08] font-['Space_Grotesk'] antialiased">
-      {/* Front Section: Dynamic 3D Hacker House Goa Hero */}
-      <Dynamic3DBackground onMakeMyIdClick={scrollToStudio} />
+    <div className="min-h-screen bg-[#044326] text-[#fcf8ec] flex flex-col font-sans selection:bg-[#ffe500] selection:text-[#044326]">
+      {/* Top Header */}
+      <Header onStartClick={scrollToGenerator} />
 
-      {/* Main Interactive Studio Container */}
-      <main ref={studioRef} className="max-w-6xl mx-auto px-4 py-16">
-        {/* Format Selector Pill Tabs */}
-        <FormatTabs currentFormat={format} onFormatChange={setFormat} />
+      {/* Main Hero Section */}
+      <Hero onStartClick={scrollToGenerator} />
 
-        {/* Studio Layout Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start mt-8">
-          {/* Left Column: Live Interactive Canvas Preview */}
-          <div className="lg:col-span-6 sticky top-8 flex flex-col items-center">
-            <CanvasStudio
-              format={format}
-              userImage={userImage}
-              cardData={cardData}
-              options={options}
-              onCardDataChange={(updated) => setCardData((prev) => ({ ...prev, ...updated }))}
+      {/* Generator Experience Workspace */}
+      <main ref={generatorRef} className="max-w-7xl mx-auto w-full px-4 lg:px-8 py-16">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="inline-block bg-[#ff007f] text-[#ffe500] font-mono-tech font-bold text-xs px-3 py-1 rounded-full mb-3 shadow-sm">
+            ✦ BUILDER ID STUDIO ✦
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-serif-header font-black text-[#ffe500] tracking-tight uppercase">
+            FRAME YOUR IDENTITY
+          </h2>
+          <p className="font-mono-tech text-xs sm:text-sm text-[#fcf8ec]/80 mt-2">
+            Customize your pass details & preview live graphics in real time
+          </p>
+        </div>
+
+        {/* 2-Column Responsive Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* LEFT COLUMN: CONTROLS & INPUTS */}
+          <div className="lg:col-span-6 xl:col-span-5 space-y-6">
+            <ModeSelector mode={mode} onModeChange={setMode} />
+
+            <PhotoUploader
+              imageUrl={imageUrl}
+              isLoading={isLoading}
+              error={error}
+              zoom={zoom}
+              filter={filter}
+              onFileUpload={handleFileUpload}
+              onZoomChange={setZoom}
+              onFilterChange={setFilter}
+              onReset={resetTransform}
+              onClear={clearImage}
             />
 
-            <ActionToolbar format={format} onToast={addToast} />
+            <FormInputs
+              name={name}
+              role={role}
+              teamName={teamName}
+              builderTitle={builderTitle}
+              builderId={builderId}
+              onNameChange={setName}
+              onRoleChange={setRole}
+              onTeamNameChange={setTeamName}
+              onTitleChange={setBuilderTitle}
+            />
           </div>
 
-          {/* Right Column: Control Form Panel */}
-          <div className="lg:col-span-6 bg-[#044A27]/80 p-6 sm:p-8 rounded-3xl border-2 border-[#FFEE00]/30 shadow-2xl backdrop-blur-md">
-            <CardForm
-              cardData={cardData}
-              onChange={(updated) => setCardData((prev) => ({ ...prev, ...updated }))}
-              userImage={userImage}
-              onImageSelected={(img) => setUserImage(img)}
-              onToast={addToast}
+          {/* RIGHT COLUMN: LIVE CANVAS PREVIEW */}
+          <div className="lg:col-span-6 xl:col-span-7 flex justify-center sticky top-24">
+            <LivePreview
+              options={cardOptions}
+              mode={mode}
+              onGenerateClick={handleGenerateFinalPass}
+              onDownloadClick={(canvas) => downloadImage(canvas, `hhgoa-${mode}-2026.png`)}
+              onShareClick={(canvas) => shareToX(canvas)}
+              onPanChange={setPan}
             />
           </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="border-t-2 border-[#FFEE00]/30 py-10 px-4 text-center text-xs text-[#FFFBE6]/80 bg-[#044A27]">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-bold">
-            <Sparkles className="w-4 h-4 text-[#FFEE00]" />
-            <span className="text-white">HACKER HOUSE GOA 2026</span>
-            <span>· GOA, INDIA</span>
-          </div>
-          <p className="flex items-center gap-1 font-bold">
-            Built with <Heart className="w-4 h-4 text-[#FF007F] fill-[#FF007F]" /> for Goa Hackers. Tag <strong className="text-[#FFEE00]">#FRAMEINGOA</strong> on X!
-          </p>
+      <footer className="border-t border-[#ffe500]/20 bg-[#044326] py-8 px-4 text-center font-mono-tech text-xs text-[#fcf8ec]/60">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-3">
+          <a href="https://hhgoa.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[#ffe500]">
+            HHGOA.COM
+          </a>
+          <span>•</span>
+          <a href="https://x.com/247pmstudio" target="_blank" rel="noopener noreferrer" className="hover:text-[#ffe500]">
+            @247PMSTUDIO
+          </a>
+          <span>•</span>
+          <span className="text-[#ffe500] font-bold">#FRAMEINGOA</span>
         </div>
+        <p>© 2026 Hacker House Goa. Built with ⚡ for 500 Elite Builders.</p>
       </footer>
 
-      {/* Toast Stack */}
-      <ToastStack toasts={toasts} onDismiss={removeToast} />
-
-      {/* Agentation Annotation Tool for AI Agents (Dev-only) */}
-      {import.meta.env.DEV && (
-        <Agentation
-          endpoint="http://localhost:4747"
-          onSessionCreated={(sessionId) => {
-            console.log('Agentation session started:', sessionId);
-          }}
+      {/* Result Modal Screen */}
+      {showResultModal && (
+        <ResultModal
+          canvas={finalCanvas}
+          copiedToClipboard={copiedToClipboard}
+          onDownload={() => finalCanvas && downloadImage(finalCanvas, `hhgoa-${mode}-2026.png`)}
+          onShareToX={() => finalCanvas && shareToX(finalCanvas)}
+          onCopyClipboard={() => finalCanvas && copyImageToClipboard(finalCanvas)}
+          onClose={() => setShowResultModal(false)}
         />
       )}
+
+      {/* Agentation Overlay for Dev Mode */}
+      {import.meta.env.DEV && <Agentation endpoint="http://localhost:4747" />}
     </div>
   );
 }
+
+export default App;
