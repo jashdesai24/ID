@@ -82,29 +82,49 @@ export function useShare(): UseShareReturn {
       const encodedText = encodeURIComponent(caption);
       const xIntentUrl = `https://x.com/intent/post?text=${encodedText}`;
 
-      // Auto copy PNG image to clipboard so user can press Ctrl+V to attach photo on X
       if (canvas) {
-        try {
-          canvas.toBlob(async (blob) => {
-            if (blob && navigator.clipboard && window.ClipboardItem) {
+        canvas.toBlob(async (blob) => {
+          if (blob) {
+            const file = new File([blob], 'hhgoa-builder-pass.png', { type: 'image/png' });
+
+            // 1. Try Native Web Share API first (Attaches image directly on mobile & supported platforms)
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
               try {
+                await navigator.share({
+                  title: 'Hacker House Goa 2026 Pass',
+                  text: caption,
+                  files: [file],
+                });
+                triggerConfetti();
+                setIsSharing(false);
+                return;
+              } catch (shareErr) {
+                console.log('Native share bypassed or cancelled:', shareErr);
+              }
+            }
+
+            // 2. Auto Copy Image to Clipboard for 1-Click Paste (Ctrl + V)
+            try {
+              if (navigator.clipboard && window.ClipboardItem) {
                 await navigator.clipboard.write([
                   new ClipboardItem({ 'image/png': blob }),
                 ]);
-              } catch (clipErr) {
-                console.log('Clipboard write failed:', clipErr);
               }
+            } catch (clipErr) {
+              console.log('Clipboard write failed:', clipErr);
             }
-          }, 'image/png');
-        } catch (err) {
-          console.log('Blob conversion failed:', err);
-        }
-      }
+          }
 
-      // Directly open X (Twitter) composer in new tab with pre-filled caption
-      window.open(xIntentUrl, '_blank', 'noopener,noreferrer');
-      triggerConfetti();
-      setIsSharing(false);
+          // 3. Open X Post Intent URL
+          window.open(xIntentUrl, '_blank', 'noopener,noreferrer');
+          triggerConfetti();
+          setIsSharing(false);
+        }, 'image/png');
+      } else {
+        window.open(xIntentUrl, '_blank', 'noopener,noreferrer');
+        triggerConfetti();
+        setIsSharing(false);
+      }
     },
     []
   );
