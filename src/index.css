@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-green-deep: #066436;
+    --color-green-dark: #044A27;
+    --color-yellow: #FFEE00;
+    --color-pink: #FF007F;
+    --color-cream: #FFFBE6;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #044A27;
+}
+::-webkit-scrollbar-thumb {
+  background: #066436;
+  border: 1px solid #FFEE00;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FFEE00;
+}
+
+/* Glassmorphism card utilities matching Goa theme */
+.glass-panel {
+  background: rgba(4, 74, 39, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 2px solid rgba(255, 238, 0, 0.4);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.glass-panel-gold {
+  background: rgba(255, 238, 0, 0.15);
+  backdrop-filter: blur(12px);
+  border: 2px solid #FFEE00;
+}
+
+/* Keyframe Animations */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(1deg); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.4; filter: blur(20px); }
+  50% { opacity: 0.8; filter: blur(35px); }
+}
+
+.animate-float {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
