@@ -1,4 +1,4 @@
-// Canvas Renderer Engine for Hacker House Goa 2026
+// Pure Vector & Graphic Canvas Engine for Hacker House Goa 2026
 
 export interface CardRenderOptions {
   name: string;
@@ -16,33 +16,32 @@ export interface CardRenderOptions {
 let cachedPortraitImg: HTMLImageElement | null = null;
 let cachedLandscapeImg: HTMLImageElement | null = null;
 
-function getPortraitImage(): Promise<HTMLImageElement> {
+function getPortraitImage(): Promise<HTMLImageElement | null> {
   if (cachedPortraitImg) return Promise.resolve(cachedPortraitImg);
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const img = new Image();
     img.src = '/goa-card-portrait.jpg';
     img.onload = () => {
       cachedPortraitImg = img;
       resolve(img);
     };
-    img.onerror = () => reject(new Error('Failed to load portrait template image'));
+    img.onerror = () => resolve(null);
   });
 }
 
-function getLandscapeImage(): Promise<HTMLImageElement> {
+function getLandscapeImage(): Promise<HTMLImageElement | null> {
   if (cachedLandscapeImg) return Promise.resolve(cachedLandscapeImg);
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const img = new Image();
     img.src = '/goa-card-landscape.jpg';
     img.onload = () => {
       cachedLandscapeImg = img;
       resolve(img);
     };
-    img.onerror = () => reject(new Error('Failed to load landscape template image'));
+    img.onerror = () => resolve(null);
   });
 }
 
-// Generates a canvas element rendered with HD graphics
 export async function renderCardToCanvas(options: CardRenderOptions): Promise<HTMLCanvasElement> {
   const { mode } = options;
   if (mode === 'pfp') {
@@ -66,23 +65,18 @@ async function renderPortraitMode(options: CardRenderOptions): Promise<HTMLCanva
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Could not get 2d context');
 
-  let templateImg: HTMLImageElement | null = null;
-  try {
-    templateImg = await getPortraitImage();
-  } catch (err) {
-    console.warn('Portrait image load fallback:', err);
-  }
+  const baseImg = await getPortraitImage();
 
-  if (templateImg) {
-    // 1. Draw Base Template Image
-    ctx.drawImage(templateImg, 0, 0, width, height);
+  if (baseImg) {
+    // 1. Draw Base Graphic Template
+    ctx.drawImage(baseImg, 0, 0, width, height);
 
-    // 2. Arch Photo Cutout Region
+    // 2. Arch Photo Cutout
     const archX = 330;
     const archY = 385;
     const archW = 540;
     const archH = 680;
-    const archRadius = 270;
+    const archRadius = 265;
 
     if (options.imageElement) {
       ctx.save();
@@ -99,71 +93,115 @@ async function renderPortraitMode(options: CardRenderOptions): Promise<HTMLCanva
       drawUserPhoto(ctx, options.imageElement, archX, archY, archW, archH, options.pan, options.zoom, options.photoFilter);
       ctx.restore();
     }
-
-    // 3. Dynamic Team Name Overlay
-    const teamY = 1260;
-    ctx.fillStyle = '#f4ece1';
-    roundRect(ctx, width / 2 - 370, teamY - 45, 740, 90, 20, true, false);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '900 48px "Outfit", "Syne", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const displayTeam = (options.teamName || 'BUILD SHIP REPEAT').toUpperCase();
-    ctx.fillText(displayTeam, width / 2, teamY);
-
-    // 4. Dynamic Participant Ribbon Overlay
-    const titleY = 1390;
-    ctx.fillStyle = '#a64228';
-    roundRect(ctx, width / 2 - 380, titleY - 40, 760, 80, 18, true, false);
-
-    ctx.fillStyle = '#f4ece1';
-    ctx.font = '800 38px "Space Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const roleTitle = (options.builderTitle || 'PARTICIPANT').toUpperCase();
-    ctx.fillText(`★ ${roleTitle} ★`, width / 2, titleY);
-
-    // 5. Dynamic Participant Name Field
-    ctx.fillStyle = '#f4ece1';
-    ctx.fillRect(110, 1495, 480, 85);
-
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '700 18px "Space Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('PARTICIPANT NAME', 130, 1520);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '900 36px "Outfit", sans-serif';
-    ctx.fillText((options.name || 'JASH DESAI').toUpperCase(), 130, 1565);
-
-    // 6. Dynamic Role Field
-    ctx.fillStyle = '#f4ece1';
-    ctx.fillRect(600, 1495, 500, 85);
-
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '700 18px "Space Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('ROLE', 630, 1520);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '900 36px "Outfit", sans-serif';
-    ctx.fillText((options.role || 'FULL STACK').toUpperCase(), 630, 1565);
-
-    // 7. Dynamic Builder ID Field
-    ctx.fillStyle = '#f4ece1';
-    ctx.fillRect(140, 1610, 360, 60);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '800 32px "Space Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText((options.builderId || 'HH-GOA-PM-7310').toUpperCase(), 140, 1640);
   } else {
-    drawFallbackPassMode(ctx, width, height);
+    // Vector Fallback Background
+    drawVectorPortraitBackground(ctx, width, height, options);
   }
+
+  // 3. Dynamic Team Name Panel (Clean & Symmetrical)
+  const teamBoxY = 1110;
+  const teamBoxH = 100;
+  ctx.fillStyle = '#f7f1e5';
+  ctx.strokeStyle = '#c49a45';
+  ctx.lineWidth = 4;
+  roundRect(ctx, width / 2 - 400, teamBoxY, 800, teamBoxH, 20, true, true);
+
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('TEAM NAME', width / 2, teamBoxY + 26);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 44px "Outfit", "Syne", sans-serif';
+  ctx.fillText((options.teamName || 'BUILD SHIP REPEAT').toUpperCase(), width / 2, teamBoxY + 68);
+
+  // 4. Dynamic Participant Class Ribbon
+  const ribbonY = 1230;
+  const ribbonH = 80;
+  ctx.fillStyle = '#a64228';
+  ctx.strokeStyle = '#f7f1e5';
+  ctx.lineWidth = 3;
+  roundRect(ctx, width / 2 - 410, ribbonY, 820, ribbonH, 18, true, true);
+
+  ctx.fillStyle = '#f7f1e5';
+  ctx.font = '800 38px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const roleTitle = (options.builderTitle || 'PARTICIPANT').toUpperCase();
+  ctx.fillText(`★ ${roleTitle} ★`, width / 2, ribbonY + ribbonH / 2);
+
+  // 5. Dynamic Ticket Details Container
+  const ticketY = 1335;
+  const ticketH = 370;
+  ctx.fillStyle = '#f7f1e5';
+  ctx.strokeStyle = '#0c3629';
+  ctx.lineWidth = 4;
+  roundRect(ctx, 100, ticketY, 1000, ticketH, 24, true, true);
+
+  // Inner dashed border
+  ctx.strokeStyle = '#c49a45';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 8]);
+  roundRect(ctx, 112, ticketY + 12, 976, ticketH - 24, 18, false, true);
+  ctx.setLineDash([]);
+
+  // Divider Line
+  ctx.beginPath();
+  ctx.moveTo(600, ticketY + 30);
+  ctx.lineTo(600, ticketY + 230);
+  ctx.strokeStyle = '#d1c7b7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Participant Name Field
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 18px "Space Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('PARTICIPANT NAME', 150, ticketY + 70);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 42px "Outfit", sans-serif';
+  ctx.fillText((options.name || 'JASH DESAI').toUpperCase(), 150, 1475);
+
+  // Role Field
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 18px "Space Mono", monospace';
+  ctx.fillText('ROLE', 640, ticketY + 70);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 42px "Outfit", sans-serif';
+  ctx.fillText((options.role || 'FULL STACK').toUpperCase(), 640, 1475);
+
+  // Horizontal Divider Line
+  ctx.beginPath();
+  ctx.moveTo(140, ticketY + 220);
+  ctx.lineTo(1060, ticketY + 220);
+  ctx.strokeStyle = '#d1c7b7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Builder ID Field
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.fillText('BUILDER ID', 150, ticketY + 265);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '800 36px "Space Mono", monospace';
+  ctx.fillText((options.builderId || 'HH-GOA-PM-7310').toUpperCase(), 150, ticketY + 315);
+
+  // Right Side Barcode & Pass Label
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ BUILDER PASS ★', 840, ticketY + 255);
+
+  // Draw Barcode Lines
+  drawBarcode(ctx, 680, ticketY + 270, 320, 45);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.fillText('★ HH-GOA-2026 ★', 840, ticketY + 342);
 
   return canvas;
 }
@@ -180,23 +218,17 @@ async function renderLandscapeMode(options: CardRenderOptions): Promise<HTMLCanv
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Could not get 2d context');
 
-  let templateImg: HTMLImageElement | null = null;
-  try {
-    templateImg = await getLandscapeImage();
-  } catch (err) {
-    console.warn('Landscape image load fallback:', err);
-  }
+  const baseImg = await getLandscapeImage();
 
-  if (templateImg) {
-    // 1. Draw Base Template Image
-    ctx.drawImage(templateImg, 0, 0, width, height);
+  if (baseImg) {
+    ctx.drawImage(baseImg, 0, 0, width, height);
 
-    // 2. Photo Slot Cutout (Vertical Rounded Rect on Left Side)
-    const photoX = 380;
-    const photoY = 450;
-    const photoW = 350;
-    const photoH = 490;
-    const photoRadius = 40;
+    // Left Photo Slot
+    const photoX = 416;
+    const photoY = 466;
+    const photoW = 320;
+    const photoH = 452;
+    const photoRadius = 35;
 
     if (options.imageElement) {
       ctx.save();
@@ -208,71 +240,83 @@ async function renderLandscapeMode(options: CardRenderOptions): Promise<HTMLCanv
       drawUserPhoto(ctx, options.imageElement, photoX, photoY, photoW, photoH, options.pan, options.zoom, options.photoFilter);
       ctx.restore();
     }
-
-    // 3. Dynamic Team Name Overlay (Right side top box)
-    const teamY = 260;
-    ctx.fillStyle = '#f4ece1';
-    roundRect(ctx, 800, teamY - 40, 680, 80, 18, true, false);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '900 42px "Outfit", "Syne", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const displayTeam = (options.teamName || 'BUILD SHIP REPEAT').toUpperCase();
-    ctx.fillText(displayTeam, 1140, teamY);
-
-    // 4. Dynamic Participant Ribbon Overlay
-    const titleY = 370;
-    ctx.fillStyle = '#a64228';
-    roundRect(ctx, 800, titleY - 35, 680, 70, 16, true, false);
-
-    ctx.fillStyle = '#f4ece1';
-    ctx.font = '800 36px "Space Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const roleTitle = (options.builderTitle || 'PARTICIPANT').toUpperCase();
-    ctx.fillText(`★ ${roleTitle} ★`, 1140, titleY);
-
-    // 5. Dynamic Participant Name Field
-    ctx.fillStyle = '#f4ece1';
-    ctx.fillRect(790, 460, 360, 75);
-
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '700 16px "Space Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('PARTICIPANT NAME', 800, 482);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '900 32px "Outfit", sans-serif';
-    ctx.fillText((options.name || 'JASH DESAI').toUpperCase(), 800, 522);
-
-    // 6. Dynamic Role Field
-    ctx.fillStyle = '#f4ece1';
-    ctx.fillRect(1170, 460, 360, 75);
-
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '700 16px "Space Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('ROLE', 1180, 482);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '900 32px "Outfit", sans-serif';
-    ctx.fillText((options.role || 'FULL STACK').toUpperCase(), 1180, 522);
-
-    // 7. Dynamic Builder ID Field
-    ctx.fillStyle = '#f4ece1';
-    ctx.fillRect(790, 560, 320, 60);
-
-    ctx.fillStyle = '#0c3629';
-    ctx.font = '800 28px "Space Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText((options.builderId || 'HH-GOA-PM-7310').toUpperCase(), 800, 590);
   } else {
-    drawFallbackPassMode(ctx, width, height);
+    drawVectorLandscapeBackground(ctx, width, height, options);
   }
+
+  // Right Side Fields - Team Name Box
+  const teamBoxY = 440;
+  ctx.fillStyle = '#f7f1e5';
+  ctx.strokeStyle = '#c49a45';
+  ctx.lineWidth = 4;
+  roundRect(ctx, 950, teamBoxY, 750, 100, 20, true, true);
+
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('TEAM NAME', 1325, teamBoxY + 26);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 44px "Outfit", "Syne", sans-serif';
+  ctx.fillText((options.teamName || 'BUILD SHIP REPEAT').toUpperCase(), 1325, teamBoxY + 68);
+
+  // Participant Class Ribbon
+  const ribbonY = 560;
+  ctx.fillStyle = '#a64228';
+  ctx.strokeStyle = '#f7f1e5';
+  ctx.lineWidth = 3;
+  roundRect(ctx, 950, ribbonY, 750, 80, 18, true, true);
+
+  ctx.fillStyle = '#f7f1e5';
+  ctx.font = '800 36px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const roleTitle = (options.builderTitle || 'PARTICIPANT').toUpperCase();
+  ctx.fillText(`★ ${roleTitle} ★`, 1325, ribbonY + 40);
+
+  // Ticket Container
+  const ticketY = 660;
+  const ticketH = 290;
+  ctx.fillStyle = '#f7f1e5';
+  ctx.strokeStyle = '#0c3629';
+  ctx.lineWidth = 4;
+  roundRect(ctx, 950, ticketY, 750, ticketH, 20, true, true);
+
+  // Participant Name Field
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('PARTICIPANT NAME', 980, ticketY + 45);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 36px "Outfit", sans-serif';
+  ctx.fillText((options.name || 'JASH DESAI').toUpperCase(), 980, ticketY + 95);
+
+  // Role Field
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.fillText('ROLE', 1360, ticketY + 45);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 36px "Outfit", sans-serif';
+  ctx.fillText((options.role || 'FULL STACK').toUpperCase(), 1360, ticketY + 95);
+
+  // Builder ID Field
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '700 16px "Space Mono", monospace';
+  ctx.fillText('BUILDER ID', 980, ticketY + 160);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '800 32px "Space Mono", monospace';
+  ctx.fillText((options.builderId || 'HH-GOA-PM-7310').toUpperCase(), 980, ticketY + 205);
+
+  // Barcode Section
+  drawBarcode(ctx, 1360, ticketY + 140, 300, 40);
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '700 14px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ BUILDER PASS ★', 1510, ticketY + 200);
 
   return canvas;
 }
@@ -342,6 +386,21 @@ async function renderPFPMode(options: CardRenderOptions): Promise<HTMLCanvasElem
   return canvas;
 }
 
+function drawBarcode(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.fillStyle = '#0c3629';
+  const barWidths = [3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3, 1, 2, 4, 2, 1, 3, 2, 1, 4, 2, 3, 1, 2];
+  const totalUnits = barWidths.reduce((a, b) => a + b, 0);
+  const unitW = w / totalUnits;
+  let currX = x;
+  for (let i = 0; i < barWidths.length; i++) {
+    const bw = barWidths[i] * unitW;
+    if (i % 2 === 0) {
+      ctx.fillRect(currX, y, bw, h);
+    }
+    currX += bw;
+  }
+}
+
 function drawUserPhoto(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -388,9 +447,31 @@ function drawUserPhoto(
   ctx.restore();
 }
 
-function drawFallbackPassMode(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  ctx.fillStyle = '#044326';
+function drawVectorPortraitBackground(ctx: CanvasRenderingContext2D, width: number, height: number, _options: CardRenderOptions) {
+  ctx.fillStyle = '#f5ebd9';
   ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = '#0c3629';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(20, 20, width - 40, height - 40);
+
+  ctx.fillStyle = '#0c3629';
+  ctx.font = '900 72px "Bodoni Moda", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('HACK WITH GOA', width / 2, 160);
+
+  ctx.fillStyle = '#a64228';
+  ctx.font = '700 24px "Space Mono", monospace';
+  ctx.fillText('GOA, INDIA  •  28-31 OCT 2026', width / 2, 220);
+}
+
+function drawVectorLandscapeBackground(ctx: CanvasRenderingContext2D, width: number, height: number, _options: CardRenderOptions) {
+  ctx.fillStyle = '#f5ebd9';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = '#0c3629';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(20, 20, width - 40, height - 40);
 }
 
 function roundRect(
