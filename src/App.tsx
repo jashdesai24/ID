@@ -135,7 +135,7 @@ export function App() {
               mode={mode}
               onGenerateClick={handleGenerateFinalPass}
               onDownloadClick={(canvas) => downloadImage(canvas, `hhgoa-${mode}-2026.png`)}
-              onShareClick={(canvas) => shareToX(canvas)}
+              onShareClick={(canvas) => shareToX(canvas, { name, title: builderTitle, id: builderId, team: teamName })}
               onPanChange={setPan}
             />
           </div>
@@ -164,7 +164,7 @@ export function App() {
           canvas={finalCanvas}
           copiedToClipboard={copiedToClipboard}
           onDownload={() => finalCanvas && downloadImage(finalCanvas, `hhgoa-${mode}-2026.png`)}
-          onShareToX={() => finalCanvas && shareToX(finalCanvas)}
+          onShareToX={() => shareToX(finalCanvas, { name, title: builderTitle, id: builderId, team: teamName })}
           onCopyClipboard={() => finalCanvas && copyImageToClipboard(finalCanvas)}
           onClose={() => setShowResultModal(false)}
         />
